@@ -1,5 +1,5 @@
 """
-STEP 1 of the pipeline. Run this 8 hours before a scheduled slot time.
+Uploads the next unprocessed video from Google Drive directly to YouTube as PUBLIC.
 """
 
 import argparse
@@ -81,7 +81,7 @@ def next_slot_datetime(slot: str) -> datetime:
     return target
 
 
-def upload_unlisted_youtube(
+def upload_public_youtube(
     youtube, video_path: str, title: str, description: str, tags: list[str]
 ) -> str:
     body = {
@@ -92,7 +92,7 @@ def upload_unlisted_youtube(
             "categoryId": YOUTUBE_CATEGORY_ID,
         },
         "status": {
-            "privacyStatus": "unlisted",
+            "privacyStatus": "public",
             "selfDeclaredMadeForKids": False,
         },
     }
@@ -109,8 +109,8 @@ def upload_unlisted_youtube(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Queue a video for a publishing slot.")
-    parser.add_argument("--slot", choices=["A", "B"], required=True, help="Publishing slot (A or B)")
+    parser = argparse.ArgumentParser(description="Upload next Drive video to YouTube.")
+    parser.add_argument("--slot", choices=["A", "B"], default="A", help="Publishing slot")
     args = parser.parse_args()
 
     creds = get_credentials()
@@ -139,18 +139,15 @@ def main() -> None:
     local_path = download_video(drive, next_video["id"], next_video["name"])
 
     try:
-        logger.info("Uploading to YouTube as unlisted...")
-        video_id = upload_unlisted_youtube(
+        logger.info("Uploading to YouTube as PUBLIC...")
+        video_id = upload_public_youtube(
             youtube, local_path,
             metadata["title"], metadata["description"], metadata["tags"],
         )
         logger.info("  YouTube video ID: %s", video_id)
 
-        logger.info("Making Drive file link-shareable for Instagram...")
         drive_public_url = make_shareable(drive, next_video["id"])
-
         go_live_at = next_slot_datetime(args.slot)
-        logger.info("Queued to go public/live at: %s", go_live_at.isoformat())
 
         queue.append({
             "youtube_video_id": video_id,
@@ -159,7 +156,7 @@ def main() -> None:
             "ig_caption": metadata["ig_caption"],
             "go_live_at": go_live_at.isoformat(),
             "slot": args.slot,
-            "published": False,
+            "published": True,
         })
         save_json(QUEUE_FILE, queue)
 
@@ -171,7 +168,7 @@ def main() -> None:
             os.remove(local_path)
             logger.debug("Removed temp file: %s", local_path)
 
-    logger.info("Done. Video will go public on YouTube and post to Instagram at the scheduled time.")
+    logger.info("Done! Video is now PUBLIC on YouTube.")
 
 
 if __name__ == "__main__":
