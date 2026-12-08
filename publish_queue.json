@@ -52,5 +52,14 @@
     "go_live_at": "2026-07-23T21:30:00+05:30",
     "slot": "B",
     "published": true
+  },
+  {
+    "youtube_video_id": "dW4wEjSDxKA",
+    "drive_file_id": "16XtWdmNxwxgmqx0m87C_EJDj8k93Kmlj",
+    "drive_public_url": "https://drive.google.com/uc?export=download&id=16XtWdmNxwxgmqx0m87C_EJDj8k93Kmlj",
+    "ig_caption": "Watch this instant auto\u2011upload hack in action! Save time and never manual\u2011upload again. #automation #productivity #techhack #workflow #upload #quicktip",
+    "go_live_at": "2026-12-09T17:30:00+05:30",
+    "slot": "A",
+    "published": false
   }
 ]
