@@ -9,19 +9,15 @@ concurrency:
 
 on:
   schedule:
-    # Slot A upload: 9:30 AM IST = 4:00 AM UTC
-    - cron: "0 4 * * *"
-    # Slot B upload: 1:30 PM IST = 8:00 AM UTC
-    - cron: "0 8 * * *"
-    # Publish check: every 15 minutes, all day
-    - cron: "*/15 * * * *"
+    # 7 AM, 11 AM, 1 PM, 4 PM, 7 PM, 12 AM IST (UTC+5:30)
+    - cron: "30 1,5,7,10,13,18 * * *"
 
   workflow_dispatch:
     inputs:
       slot:
-        description: "Upload slot to run (A or B). Leave blank to run only the publish check."
+        description: "Manual test run (leave A)"
         required: false
-        default: ""
+        default: "A"
 
 jobs:
   run-pipeline:
@@ -59,50 +55,13 @@ jobs:
           [ -s processed_log.json ] || echo '{"processed_file_ids": []}' > processed_log.json
           [ -s publish_queue.json ] || echo '[]' > publish_queue.json
 
-      - name: Run Slot A upload
-        if: github.event.schedule == '0 4 * * *'
+      - name: Upload next video to YouTube
         env:
           DRIVE_FOLDER_ID: ${{ secrets.DRIVE_FOLDER_ID }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           META_ACCESS_TOKEN: ${{ secrets.META_ACCESS_TOKEN }}
           IG_BUSINESS_ACCOUNT_ID: ${{ secrets.IG_BUSINESS_ACCOUNT_ID }}
         run: python upload_unlisted.py --slot A
-
-      - name: Run Slot B upload
-        if: github.event.schedule == '0 8 * * *'
-        env:
-          DRIVE_FOLDER_ID: ${{ secrets.DRIVE_FOLDER_ID }}
-          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
-          META_ACCESS_TOKEN: ${{ secrets.META_ACCESS_TOKEN }}
-          IG_BUSINESS_ACCOUNT_ID: ${{ secrets.IG_BUSINESS_ACCOUNT_ID }}
-        run: python upload_unlisted.py --slot B
-
-      - name: Run manual Slot A upload
-        if: github.event_name == 'workflow_dispatch' && github.event.inputs.slot == 'A'
-        env:
-          DRIVE_FOLDER_ID: ${{ secrets.DRIVE_FOLDER_ID }}
-          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
-          META_ACCESS_TOKEN: ${{ secrets.META_ACCESS_TOKEN }}
-          IG_BUSINESS_ACCOUNT_ID: ${{ secrets.IG_BUSINESS_ACCOUNT_ID }}
-        run: python upload_unlisted.py --slot A
-
-      - name: Run manual Slot B upload
-        if: github.event_name == 'workflow_dispatch' && github.event.inputs.slot == 'B'
-        env:
-          DRIVE_FOLDER_ID: ${{ secrets.DRIVE_FOLDER_ID }}
-          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
-          META_ACCESS_TOKEN: ${{ secrets.META_ACCESS_TOKEN }}
-          IG_BUSINESS_ACCOUNT_ID: ${{ secrets.IG_BUSINESS_ACCOUNT_ID }}
-        run: python upload_unlisted.py --slot B
-
-      - name: Run publish check
-        if: >
-          github.event.schedule == '*/15 * * * *' ||
-          (github.event_name == 'workflow_dispatch' && github.event.inputs.slot == '')
-        env:
-          META_ACCESS_TOKEN: ${{ secrets.META_ACCESS_TOKEN }}
-          IG_BUSINESS_ACCOUNT_ID: ${{ secrets.IG_BUSINESS_ACCOUNT_ID }}
-        run: python publish_scheduled.py
 
       - name: Commit updated state back to repo
         run: |
