@@ -52,7 +52,7 @@ def _call_groq(user_prompt: str) -> str:
             {"role": "user", "content": user_prompt},
         ],
         "temperature": 0.7,
-        "max_tokens": 500,
+        "max_tokens": 2500,
         "response_format": {"type": "json_object"},
     }
 
