@@ -55,12 +55,13 @@ jobs:
           [ -s processed_log.json ] || echo '{"processed_file_ids": []}' > processed_log.json
           [ -s publish_queue.json ] || echo '[]' > publish_queue.json
 
-      - name: Upload next video to YouTube
+      - name: Upload next video to YouTube, Instagram & Facebook
         env:
           DRIVE_FOLDER_ID: ${{ secrets.DRIVE_FOLDER_ID }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           META_ACCESS_TOKEN: ${{ secrets.META_ACCESS_TOKEN }}
           IG_BUSINESS_ACCOUNT_ID: ${{ secrets.IG_BUSINESS_ACCOUNT_ID }}
+          FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
         run: python upload_unlisted.py --slot A
 
       - name: Commit updated state back to repo
