@@ -127,14 +127,13 @@ def set_youtube_thumbnail(youtube, video_id: str, thumb_path: str) -> None:
     ).execute()
 
 
-def publish_fb_reel(video_path: str, description: str) -> str:
+def publish_fb_reel(video_path: str, description: str, thumb_path: str | None = None) -> str:
     meta_token = os.environ.get("META_ACCESS_TOKEN", "").strip()
     fb_page_id = os.environ.get("FB_PAGE_ID", "").strip()
     if not meta_token or not fb_page_id:
         raise ValueError("META_ACCESS_TOKEN and FB_PAGE_ID must be set")
 
     api = "https://graph.facebook.com/v27.0"
-    # 1. Get Page Access Token
     page_resp = requests.get(
         f"{api}/{fb_page_id}",
         params={"fields": "access_token"},
@@ -144,7 +143,6 @@ def publish_fb_reel(video_path: str, description: str) -> str:
     page_resp.raise_for_status()
     page_token = page_resp.json()["access_token"]
 
-    # 2. Start Reel upload session
     start_resp = requests.post(
         f"{api}/{fb_page_id}/video_reels",
         json={"upload_phase": "start", "access_token": page_token},
@@ -155,7 +153,6 @@ def publish_fb_reel(video_path: str, description: str) -> str:
     fb_video_id = start_data["video_id"]
     upload_url = start_data["upload_url"]
 
-    # 3. Upload video bytes
     file_size = os.path.getsize(video_path)
     with open(video_path, "rb") as f:
         up_resp = requests.post(
@@ -170,7 +167,6 @@ def publish_fb_reel(video_path: str, description: str) -> str:
         )
     up_resp.raise_for_status()
 
-    # 4. Finish & publish Reel
     fin_resp = requests.post(
         f"{api}/{fb_page_id}/video_reels",
         json={
@@ -183,6 +179,21 @@ def publish_fb_reel(video_path: str, description: str) -> str:
         timeout=30,
     )
     fin_resp.raise_for_status()
+
+    if thumb_path and os.path.exists(thumb_path):
+        try:
+            with open(thumb_path, "rb") as tf:
+                t_resp = requests.post(
+                    f"{api}/{fb_video_id}/thumbnails",
+                    data={"access_token": page_token, "is_preferred": "true"},
+                    files={"source": tf},
+                    timeout=30,
+                )
+            t_resp.raise_for_status()
+            logger.info("  Facebook Reel custom thumbnail set!")
+        except Exception as exc:
+            logger.warning("  Facebook thumbnail skipped: %s", exc)
+
     return fb_video_id
 
 
@@ -218,9 +229,11 @@ def main() -> None:
     logger.info("Downloading video from Drive...")
     local_path = download_file(drive, next_video["id"], next_video["name"])
     thumb_path = None
+    thumb_public_url = None
     if thumb_file:
         logger.info("Downloading thumbnail from Drive: %s", thumb_file["name"])
         thumb_path = download_file(drive, thumb_file["id"], thumb_file["name"])
+        thumb_public_url = make_shareable(drive, thumb_file["id"])
 
     try:
         logger.info("Uploading to YouTube as PUBLIC...")
@@ -233,9 +246,9 @@ def main() -> None:
         if thumb_path:
             try:
                 set_youtube_thumbnail(youtube, video_id, thumb_path)
-                logger.info("  Custom thumbnail set successfully!")
+                logger.info("  YouTube custom thumbnail set successfully!")
             except Exception as exc:
-                logger.warning("  Thumbnail upload skipped: %s", exc)
+                logger.warning("  YouTube thumbnail upload skipped: %s", exc)
 
         drive_public_url = make_shareable(drive, next_video["id"])
 
@@ -244,7 +257,9 @@ def main() -> None:
         if os.environ.get("META_ACCESS_TOKEN") and os.environ.get("IG_BUSINESS_ACCOUNT_ID"):
             try:
                 logger.info("Uploading to Instagram Reels...")
-                ig_media_id = publish_reel(drive_public_url, metadata["ig_caption"])
+                ig_media_id = publish_reel(
+                    drive_public_url, metadata["ig_caption"], cover_url=thumb_public_url
+                )
                 logger.info("  Instagram Reel published! Media ID: %s", ig_media_id)
             except Exception as exc:
                 logger.warning("  Instagram upload failed: %s", exc)
@@ -254,7 +269,9 @@ def main() -> None:
         if os.environ.get("META_ACCESS_TOKEN") and os.environ.get("FB_PAGE_ID"):
             try:
                 logger.info("Uploading to Facebook Page Reels...")
-                fb_video_id = publish_fb_reel(local_path, metadata["ig_caption"])
+                fb_video_id = publish_fb_reel(
+                    local_path, metadata["ig_caption"], thumb_path=thumb_path
+                )
                 logger.info("  Facebook Reel published! Video ID: %s", fb_video_id)
             except Exception as exc:
                 logger.warning("  Facebook upload failed: %s", exc)
