@@ -1,6 +1,6 @@
 """
 Uploads the next unprocessed video (+ optional matching .jpg/.png thumbnail)
-from Google Drive directly to YouTube as PUBLIC.
+from Google Drive to YouTube (PUBLIC), Instagram Reels, and Facebook Page Reels.
 """
 
 import argparse
@@ -9,11 +9,13 @@ import os
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
+import requests
 from dotenv import load_dotenv
 from googleapiclient.discovery import build
 from googleapiclient.http import MediaIoBaseDownload, MediaFileUpload
 
 from auth import get_credentials, get_youtube_credentials
+from instagram_uploader import publish_reel
 from metadata_generator import generate_metadata
 from utils import load_json, save_json
 
@@ -63,7 +65,7 @@ def make_shareable(drive, file_id: str) -> str:
         fileId=file_id,
         body={"type": "anyone", "role": "reader"},
     ).execute()
-    return f"https://drive.google.com/uc?export=download&id={file_id}"
+    return f"https://drive.google.com/uc?export=download&confirm=t&id={file_id}"
 
 
 def download_file(drive, file_id: str, filename: str) -> str:
@@ -125,8 +127,67 @@ def set_youtube_thumbnail(youtube, video_id: str, thumb_path: str) -> None:
     ).execute()
 
 
+def publish_fb_reel(video_path: str, description: str) -> str:
+    meta_token = os.environ.get("META_ACCESS_TOKEN", "").strip()
+    fb_page_id = os.environ.get("FB_PAGE_ID", "").strip()
+    if not meta_token or not fb_page_id:
+        raise ValueError("META_ACCESS_TOKEN and FB_PAGE_ID must be set")
+
+    api = "https://graph.facebook.com/v27.0"
+    # 1. Get Page Access Token
+    page_resp = requests.get(
+        f"{api}/{fb_page_id}",
+        params={"fields": "access_token"},
+        headers={"Authorization": f"Bearer {meta_token}"},
+        timeout=20,
+    )
+    page_resp.raise_for_status()
+    page_token = page_resp.json()["access_token"]
+
+    # 2. Start Reel upload session
+    start_resp = requests.post(
+        f"{api}/{fb_page_id}/video_reels",
+        json={"upload_phase": "start", "access_token": page_token},
+        timeout=30,
+    )
+    start_resp.raise_for_status()
+    start_data = start_resp.json()
+    fb_video_id = start_data["video_id"]
+    upload_url = start_data["upload_url"]
+
+    # 3. Upload video bytes
+    file_size = os.path.getsize(video_path)
+    with open(video_path, "rb") as f:
+        up_resp = requests.post(
+            upload_url,
+            headers={
+                "Authorization": f"OAuth {page_token}",
+                "offset": "0",
+                "file_size": str(file_size),
+            },
+            data=f,
+            timeout=180,
+        )
+    up_resp.raise_for_status()
+
+    # 4. Finish & publish Reel
+    fin_resp = requests.post(
+        f"{api}/{fb_page_id}/video_reels",
+        json={
+            "access_token": page_token,
+            "video_id": fb_video_id,
+            "upload_phase": "finish",
+            "video_state": "PUBLISHED",
+            "description": description,
+        },
+        timeout=30,
+    )
+    fin_resp.raise_for_status()
+    return fb_video_id
+
+
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Upload next Drive video to YouTube.")
+    parser = argparse.ArgumentParser(description="Upload next Drive video to YouTube, IG & FB.")
     parser.add_argument("--slot", choices=["A", "B"], default="A", help="Publishing slot")
     args = parser.parse_args()
 
@@ -177,10 +238,33 @@ def main() -> None:
                 logger.warning("  Thumbnail upload skipped: %s", exc)
 
         drive_public_url = make_shareable(drive, next_video["id"])
+
+        # Instagram Reels
+        ig_media_id = None
+        if os.environ.get("META_ACCESS_TOKEN") and os.environ.get("IG_BUSINESS_ACCOUNT_ID"):
+            try:
+                logger.info("Uploading to Instagram Reels...")
+                ig_media_id = publish_reel(drive_public_url, metadata["ig_caption"])
+                logger.info("  Instagram Reel published! Media ID: %s", ig_media_id)
+            except Exception as exc:
+                logger.warning("  Instagram upload failed: %s", exc)
+
+        # Facebook Page Reels
+        fb_video_id = None
+        if os.environ.get("META_ACCESS_TOKEN") and os.environ.get("FB_PAGE_ID"):
+            try:
+                logger.info("Uploading to Facebook Page Reels...")
+                fb_video_id = publish_fb_reel(local_path, metadata["ig_caption"])
+                logger.info("  Facebook Reel published! Video ID: %s", fb_video_id)
+            except Exception as exc:
+                logger.warning("  Facebook upload failed: %s", exc)
+
         go_live_at = next_slot_datetime(args.slot)
 
         queue.append({
             "youtube_video_id": video_id,
+            "ig_media_id": ig_media_id,
+            "fb_video_id": fb_video_id,
             "drive_file_id": next_video["id"],
             "drive_public_url": drive_public_url,
             "ig_caption": metadata["ig_caption"],
@@ -198,7 +282,7 @@ def main() -> None:
             if p and os.path.exists(p):
                 os.remove(p)
 
-    logger.info("Done! Video is now PUBLIC on YouTube.")
+    logger.info("Done! All enabled platforms processed.")
 
 
 if __name__ == "__main__":
