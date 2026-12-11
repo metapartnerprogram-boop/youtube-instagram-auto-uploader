@@ -53,12 +53,14 @@ jobs:
           [ -s processed_log.json ] || echo '{"processed_file_ids": []}' > processed_log.json
           [ -s publish_queue.json ] || echo '[]' > publish_queue.json
 
-      - name: Upload next BGMI Air video to YouTube
+      - name: Upload next BGMI Air video to YouTube & Facebook
         env:
           DRIVE_FOLDER_ID: ${{ secrets.BGMI_DRIVE_FOLDER_ID }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           YOUTUBE_CATEGORY_ID: "20"
           CONTENT_DESCRIPTION: "BGMI Air and BGMI mobile gaming Shorts in Hinglish"
+          FB_PAGE_ID: ${{ secrets.BGMI_FB_PAGE_ID }}
+          META_ACCESS_TOKEN: ${{ secrets.BGMI_META_ACCESS_TOKEN }}
         run: python upload_unlisted.py --slot A
 
       - name: Commit updated state back to repo
