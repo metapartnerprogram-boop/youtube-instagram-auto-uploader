@@ -8,10 +8,6 @@ concurrency:
   cancel-in-progress: false
 
 on:
-  schedule:
-    - cron: "30 5 * * *"   # 7:00 AM IST
-    - cron: "30 13 * * *"  # 7:00 PM IST
-
   workflow_dispatch:
     inputs:
       slot:
