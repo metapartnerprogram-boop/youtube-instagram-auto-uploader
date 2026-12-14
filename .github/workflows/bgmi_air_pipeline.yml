@@ -9,7 +9,6 @@ concurrency:
 
 on:
   schedule:
-    - cron: "30 4 * * *"   # 7:00 AM IST
     - cron: "30 12 * * *"  # 7:00 PM IST
 
   workflow_dispatch:
