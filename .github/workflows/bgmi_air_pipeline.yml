@@ -8,13 +8,10 @@ concurrency:
   cancel-in-progress: false
 
 on:
-  schedule:
-    - cron: "30 12 * * *"  # 7:00 PM IST
-
   workflow_dispatch:
     inputs:
       slot:
-        description: "Manual test run (leave A)"
+        description: "Triggered daily at 7:00 PM IST by cron-job.org (or manual run)"
         required: false
         default: "A"
 
