@@ -408,4 +408,33 @@ def main() -> None:
                 )
                 logger.info("  Facebook Reel published! Video ID: %s", fb_video_id)
             except Exception as exc:
-                logger.warning("  Facebook upload failed: %
+                logger.warning("  Facebook upload failed: %s", exc)
+
+        go_live_at = next_slot_datetime(args.slot)
+
+        queue.append({
+            "youtube_video_id": video_id,
+            "ig_media_id": ig_media_id,
+            "fb_video_id": fb_video_id,
+            "drive_file_id": next_video["id"],
+            "drive_public_url": drive_public_url,
+            "ig_caption": metadata["ig_caption"],
+            "go_live_at": go_live_at.isoformat(),
+            "slot": args.slot,
+            "published": True,
+        })
+        save_json(QUEUE_FILE, queue)
+
+        log["processed_file_ids"].append(next_video["id"])
+        save_json(LOG_FILE, log)
+
+    finally:
+        for p in (local_path, thumb_path, json_path, yt_video_path):
+            if p and os.path.exists(p):
+                os.remove(p)
+
+    logger.info("Done! All enabled platforms processed.")
+
+
+if __name__ == "__main__":
+    main()
