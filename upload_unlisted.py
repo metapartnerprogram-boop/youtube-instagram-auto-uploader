@@ -95,7 +95,7 @@ def load_sidecar_metadata(json_path: str) -> dict | None:
 
 
 def append_thumbnail_frame(video_path: str, thumb_path: str) -> str:
-    """Appends 0.1s of the custom thumbnail at the end of the video for YouTube Shorts."""
+    """Appends 0.5s of the custom thumbnail at the end of the video for YouTube Shorts."""
     if not shutil.which("ffmpeg") or not shutil.which("ffprobe"):
         logger.warning("ffmpeg/ffprobe not found; skipping end-frame thumbnail embed.")
         return video_path
@@ -140,8 +140,8 @@ def append_thumbnail_frame(video_path: str, thumb_path: str) -> str:
         if has_audio:
             cmd = [
                 "ffmpeg", "-y",
-                "-loop", "1", "-t", "0.1", "-i", thumb_path,
-                "-f", "lavfi", "-t", "0.1", "-i", "anullsrc=r=44100:cl=stereo",
+                "-loop", "1", "-t", "0.5", "-i", thumb_path,
+                "-f", "lavfi", "-t", "0.5", "-i", "anullsrc=r=44100:cl=stereo",
                 "-i", video_path,
                 "-filter_complex",
                 (
@@ -160,7 +160,7 @@ def append_thumbnail_frame(video_path: str, thumb_path: str) -> str:
         else:
             cmd = [
                 "ffmpeg", "-y",
-                "-loop", "1", "-t", "0.1", "-i", thumb_path,
+                "-loop", "1", "-t", "0.5", "-i", thumb_path,
                 "-i", video_path,
                 "-filter_complex",
                 f"[0:v]{scale_pad}[tv];[1:v]{scale_pad}[vv];[vv][tv]concat=n=2:v=1:a=0[outv]",
@@ -171,7 +171,7 @@ def append_thumbnail_frame(video_path: str, thumb_path: str) -> str:
             ]
 
         subprocess.run(cmd, capture_output=True, text=True, check=True)
-        logger.info("  Appended 0.1s thumbnail frame at end for YouTube Shorts!")
+        logger.info("  Appended 0.5s thumbnail frame at end for YouTube Shorts!")
         return out_path
     except Exception as exc:
         logger.warning("  Could not append thumbnail frame, using original video: %s", exc)
