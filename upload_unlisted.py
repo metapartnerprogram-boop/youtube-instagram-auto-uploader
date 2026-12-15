@@ -94,10 +94,10 @@ def load_sidecar_metadata(json_path: str) -> dict | None:
         return None
 
 
-def prepend_thumbnail_frame(video_path: str, thumb_path: str) -> str:
-    """Prepends 0.15s of the custom thumbnail as frame 1 for YouTube Shorts."""
+def append_thumbnail_frame(video_path: str, thumb_path: str) -> str:
+    """Appends 0.1s of the custom thumbnail at the end of the video for YouTube Shorts."""
     if not shutil.which("ffmpeg") or not shutil.which("ffprobe"):
-        logger.warning("ffmpeg/ffprobe not found; skipping first-frame thumbnail embed.")
+        logger.warning("ffmpeg/ffprobe not found; skipping end-frame thumbnail embed.")
         return video_path
 
     out_path = os.path.splitext(video_path)[0] + "_yt_thumb.mp4"
@@ -140,8 +140,8 @@ def prepend_thumbnail_frame(video_path: str, thumb_path: str) -> str:
         if has_audio:
             cmd = [
                 "ffmpeg", "-y",
-                "-loop", "1", "-t", "0.15", "-i", thumb_path,
-                "-f", "lavfi", "-t", "0.15", "-i", "anullsrc=r=44100:cl=stereo",
+                "-loop", "1", "-t", "0.1", "-i", thumb_path,
+                "-f", "lavfi", "-t", "0.1", "-i", "anullsrc=r=44100:cl=stereo",
                 "-i", video_path,
                 "-filter_complex",
                 (
@@ -149,7 +149,7 @@ def prepend_thumbnail_frame(video_path: str, thumb_path: str) -> str:
                     f"[2:v]{scale_pad}[vv];"
                     f"[1:a]aformat=sample_rates=44100:channel_layouts=stereo[ta];"
                     f"[2:a]aformat=sample_rates=44100:channel_layouts=stereo[va];"
-                    f"[tv][ta][vv][va]concat=n=2:v=1:a=1[outv][outa]"
+                    f"[vv][va][tv][ta]concat=n=2:v=1:a=1[outv][outa]"
                 ),
                 "-map", "[outv]", "-map", "[outa]",
                 "-c:v", "libx264", "-preset", "fast", "-crf", "18",
@@ -160,10 +160,10 @@ def prepend_thumbnail_frame(video_path: str, thumb_path: str) -> str:
         else:
             cmd = [
                 "ffmpeg", "-y",
-                "-loop", "1", "-t", "0.15", "-i", thumb_path,
+                "-loop", "1", "-t", "0.1", "-i", thumb_path,
                 "-i", video_path,
                 "-filter_complex",
-                f"[0:v]{scale_pad}[tv];[1:v]{scale_pad}[vv];[tv][vv]concat=n=2:v=1:a=0[outv]",
+                f"[0:v]{scale_pad}[tv];[1:v]{scale_pad}[vv];[vv][tv]concat=n=2:v=1:a=0[outv]",
                 "-map", "[outv]",
                 "-c:v", "libx264", "-preset", "fast", "-crf", "18",
                 "-movflags", "+faststart",
@@ -171,10 +171,10 @@ def prepend_thumbnail_frame(video_path: str, thumb_path: str) -> str:
             ]
 
         subprocess.run(cmd, capture_output=True, text=True, check=True)
-        logger.info("  Prepended 0.15s thumbnail frame for YouTube Shorts!")
+        logger.info("  Appended 0.1s thumbnail frame at end for YouTube Shorts!")
         return out_path
     except Exception as exc:
-        logger.warning("  Could not prepend thumbnail frame, using original video: %s", exc)
+        logger.warning("  Could not append thumbnail frame, using original video: %s", exc)
         if os.path.exists(out_path):
             os.remove(out_path)
         return video_path
@@ -367,7 +367,7 @@ def main() -> None:
         logger.info("Downloading thumbnail from Drive: %s", thumb_file["name"])
         thumb_path = download_file(drive, thumb_file["id"], thumb_file["name"])
         thumb_public_url = make_shareable(drive, thumb_file["id"])
-        yt_video_path = prepend_thumbnail_frame(local_path, thumb_path)
+        yt_video_path = append_thumbnail_frame(local_path, thumb_path)
 
     try:
         logger.info("Uploading to YouTube as PUBLIC...")
@@ -408,33 +408,4 @@ def main() -> None:
                 )
                 logger.info("  Facebook Reel published! Video ID: %s", fb_video_id)
             except Exception as exc:
-                logger.warning("  Facebook upload failed: %s", exc)
-
-        go_live_at = next_slot_datetime(args.slot)
-
-        queue.append({
-            "youtube_video_id": video_id,
-            "ig_media_id": ig_media_id,
-            "fb_video_id": fb_video_id,
-            "drive_file_id": next_video["id"],
-            "drive_public_url": drive_public_url,
-            "ig_caption": metadata["ig_caption"],
-            "go_live_at": go_live_at.isoformat(),
-            "slot": args.slot,
-            "published": True,
-        })
-        save_json(QUEUE_FILE, queue)
-
-        log["processed_file_ids"].append(next_video["id"])
-        save_json(LOG_FILE, log)
-
-    finally:
-        for p in (local_path, thumb_path, json_path, yt_video_path):
-            if p and os.path.exists(p):
-                os.remove(p)
-
-    logger.info("Done! All enabled platforms processed.")
-
-
-if __name__ == "__main__":
-    main()
+                logger.warning("  Facebook upload failed: %
