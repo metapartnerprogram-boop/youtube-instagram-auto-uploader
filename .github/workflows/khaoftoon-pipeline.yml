@@ -1,0 +1,85 @@
+name: KhaofToon Pipeline
+
+permissions:
+  contents: write
+
+concurrency:
+  group: khaoftoon-pipeline
+  cancel-in-progress: false
+
+on:
+  workflow_dispatch:
+    inputs:
+      slot:
+        description: "Manual test run (leave A)"
+        required: false
+        default: "A"
+
+jobs:
+  run-pipeline:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Reconstruct Google credential files from secrets
+        env:
+          GOOGLE_CLIENT_SECRET_JSON: ${{ secrets.GOOGLE_CLIENT_SECRET_JSON }}
+          GOOGLE_TOKEN_JSON: ${{ secrets.GOOGLE_TOKEN_JSON }}
+          YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_KhaofToon_TOKEN_JSON }}
+        run: |
+          python - <<'EOF'
+          import os, pathlib
+          pathlib.Path("client_secret.json").write_text(os.environ["GOOGLE_CLIENT_SECRET_JSON"])
+          pathlib.Path("token.json").write_text(os.environ["GOOGLE_TOKEN_JSON"])
+          yt_tok = os.environ.get("YOUTUBE_TOKEN_JSON", "").strip()
+          if yt_tok:
+              pathlib.Path("youtube_token.json").write_text(yt_tok)
+          EOF
+
+      - name: Load KhaofToon state files
+        run: |
+          if [ -s khaoftoon_processed_log.json ]; then
+            cp khaoftoon_processed_log.json processed_log.json
+          else
+            echo '{"processed_file_ids": []}' > processed_log.json
+          fi
+          if [ -s khaoftoon_publish_queue.json ]; then
+            cp khaoftoon_publish_queue.json publish_queue.json
+          else
+            echo '[]' > publish_queue.json
+          fi
+
+      - name: Upload next KhaofToon video to YouTube, Instagram & Facebook
+        env:
+          DRIVE_FOLDER_ID: ${{ secrets.DRIVE_KhaofToon_FOLDER_ID }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          META_ACCESS_TOKEN: ${{ secrets.META_KhaofToon_ACCESS_TOKEN }}
+          IG_BUSINESS_ACCOUNT_ID: ${{ secrets.IG_KhaofToon_ID }}
+          FB_PAGE_ID: ${{ secrets.FB_KhaofToon_ID }}
+        run: python upload_unlisted.py --slot "${{ github.event.inputs.slot || 'A' }}"
+
+      - name: Commit updated KhaofToon state back to repo
+        run: |
+          cp processed_log.json khaoftoon_processed_log.json
+          cp publish_queue.json khaoftoon_publish_queue.json
+          git checkout -- processed_log.json publish_queue.json 2>/dev/null || true
+          git config user.name "PoddyGo Bot"
+          git config user.email "actions@github.com"
+          git add khaoftoon_processed_log.json khaoftoon_publish_queue.json
+          git diff --staged --quiet && exit 0
+          git commit -m "Update KhaofToon pipeline state [skip ci]"
+          for i in 1 2 3 4 5; do
+            git pull --rebase origin main && git push && break
+            echo "Push attempt $i failed, retrying in 15s..."
+            sleep 15
+          done
