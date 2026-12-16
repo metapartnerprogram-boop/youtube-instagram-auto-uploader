@@ -20,7 +20,7 @@ def get_credentials() -> Credentials:
     if not os.path.exists(TOKEN_FILE):
         raise FileNotFoundError(f"{TOKEN_FILE} not found.")
 
-    creds = Credentials.from_authorized_user_file(TOKEN_FILE, SCOPES)
+    creds = Credentials.from_authorized_user_file(TOKEN_FILE)
     if creds.expired and creds.refresh_token:
         from google.auth.transport.requests import Request
 
@@ -35,7 +35,7 @@ def get_youtube_credentials() -> Credentials:
     if not os.path.exists(YOUTUBE_TOKEN_FILE):
         return get_credentials()
 
-    creds = Credentials.from_authorized_user_file(YOUTUBE_TOKEN_FILE, YOUTUBE_SCOPES)
+    creds = Credentials.from_authorized_user_file(YOUTUBE_TOKEN_FILE)
     if creds.expired and creds.refresh_token:
         from google.auth.transport.requests import Request
 
