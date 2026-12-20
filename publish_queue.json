@@ -693,5 +693,16 @@
     "go_live_at": "2026-12-20T17:30:00+05:30",
     "slot": "A",
     "published": true
+  },
+  {
+    "youtube_video_id": "v-iss_YT0xA",
+    "ig_media_id": null,
+    "fb_video_id": "1901432621310511",
+    "drive_file_id": "1ctIZaHCeY4MG_GAYJqrYs4yrXVLfZh9h",
+    "drive_public_url": "https://drive.google.com/uc?export=download&confirm=t&id=1ctIZaHCeY4MG_GAYJqrYs4yrXVLfZh9h",
+    "ig_caption": "BGMI Air 3GB RAM Zero Lag Settings (No Ban) \ud83d\udd25 #shorts #bgmi #bgmiair\n\n3GB RAM phone par BGMI Air lag ho raha hai to bina kisi config file ya GFX tool ke ye 4 safe official settings turant apply karo \u2014 smooth gameplay aur zero ban risk! Low-end Android aur 2GB/3GB/4GB RAM phones par frame drop, heating aur high ping kam karne ka sabse safe tareeka yahi hai.\n\nStep-by-Step Safe Settings (Zero Ban):\n1. Graphics Preset me 'Air Exclusive' select karo taaki phone ke GPU par extra load na pade.\n2. 'Simplified Lobby' ON rakho aur optional heavy full-lobby pack skip karo (~216 MB extra memory bachti hai).\n3. 'Anti-Aliasing' aur 'Power Saving' dono OFF rakho \u2014 ye heat aur sudden frame drop rokne me madad karte hain.\n4. Resource Center me sirf wohi maps (jaise Erangel) download karo jo aap khelte ho.\n\nPlaylist: BGMI Air Lag Fix & Settings\nPinned Comment: Aapke phone mein kitne GB RAM hai \u2014 2GB, 3GB, 4GB ya 6GB+? Comment mein batao!\n\nSearch keywords: bgmi air lag fix, bgmi air 3gb ram settings, bgmi air zero lag, bgmi air best graphics settings, bgmi air heating fix, bgmi air smooth gameplay, low end device bgmi settings.\n\nDISCLAIMER: For news & educational purposes only. All gameplay/trademarks belong to KRAFTON, Inc. We do not promote third-party config files, GFX tools, or hacks.",
+    "go_live_at": "2026-12-20T17:30:00+05:30",
+    "slot": "A",
+    "published": true
   }
 ]
