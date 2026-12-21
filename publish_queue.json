@@ -715,5 +715,16 @@
     "go_live_at": "2026-12-21T17:30:00+05:30",
     "slot": "A",
     "published": true
+  },
+  {
+    "youtube_video_id": "CC5hpEqhlfw",
+    "ig_media_id": null,
+    "fb_video_id": null,
+    "drive_file_id": "1wfJcIpBX5fA57DkXNkctFHhVXYzFcYwE",
+    "drive_public_url": "https://drive.google.com/uc?export=download&confirm=t&id=1wfJcIpBX5fA57DkXNkctFHhVXYzFcYwE",
+    "ig_caption": "BGMI Air High Ping Fix on Airtel/Jio (20ms Trick, No VPN) \ud83d\udd25 #shorts #bgmi #bgmiair\n\nAirtel ya Jio SIM par BGMI Air mein high ping aur rubberbanding ho rahi hai to bina kisi VPN ya unsafe app ke ye 3 safe network settings turant try karo! Low-end 2GB, 3GB aur 4GB RAM phones par ping spikes, packet loss aur match disconnect rokne ka sabse safe tareeka yahi hai.\n\nStep-by-Step Safe Ping Fix (Zero Ban, No VPN):\n1. Network Mode mein phone ko auto-switch (5G/4G/3G) se hata kar stable 4G LTE ya strong 5G par lock rakho taaki match ke beech ping spike na ho.\n2. Settings \u2192 Private DNS mein 'dns.google' ya 'one.one.one.one' set karke DNS response fast karo (note: ye network stability ke liye safe Android option hai, VPN nahi).\n3. Match se pehle background apps, Play Store auto-updates aur hotspot band rakho aur in-game Download Center pause kar do.\n\nPlaylist: BGMI Air Lag Fix & Settings\nPinned Comment: Aap kaunsa SIM use karte ho \u2014 Jio, Airtel, Vi ya Wi-Fi? Aapka average ping kitna aa raha hai? Comment mein batao!\n\nSearch keywords: bgmi air high ping fix, bgmi air ping problem airtel jio, bgmi ping fix no vpn, bgmi 20ms ping settings, bgmi air packet loss fix, low end phone bgmi ping fix.\n\nDISCLAIMER: For news & educational purposes only. All gameplay/trademarks belong to KRAFTON, Inc. We do not promote third-party config files, GFX tools, or hacks.",
+    "go_live_at": "2026-12-21T17:30:00+05:30",
+    "slot": "A",
+    "published": true
   }
 ]
